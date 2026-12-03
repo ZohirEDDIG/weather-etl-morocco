@@ -19,7 +19,7 @@ def build_session() -> requests.Session:
     '''HTTP session that automatically retries on temporary failures.'''
     retry = Retry(
         total=5,
-        backoff_factor=2,  # waits 2s, 4s, 8s... between attempts
+        backoff_factor=2,
         status_forcelist=[429, 500, 502, 503, 504],
         allowed_methods=['GET'],
     )
@@ -47,7 +47,7 @@ def fetch_city(session, city, lat, lon, start_date, end_date) -> dict:
     response = session.get(ARCHIVE_URL, params=params, timeout=60)
     response.raise_for_status()
     payload = response.json()
-    payload['city'] = city  # tag the data so later steps know where it came from
+    payload['city'] = city
     return payload
 
 
@@ -72,7 +72,7 @@ def extract_all(start_date: str, end_date: str, out_dir: Path = RAW_DIR) -> list
         except requests.RequestException as exc:
             logger.error('Failed for %s: %s', city, exc)
             failed.append(city)
-        time.sleep(1)  # be polite to the free API
+        time.sleep(1)
 
     logger.info('Done: %d succeeded, %d failed %s', len(saved), len(failed), failed)
     return saved
