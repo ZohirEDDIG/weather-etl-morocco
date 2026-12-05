@@ -39,7 +39,7 @@ def explode_hourly(raw: DataFrame) -> DataFrame:
 VALID_RANGES = {
     'temperature_2m': (-30, 60.0),
     'relative_humidity_2m': (0.0, 100.0),
-    'percipitation': (0.0, 500.0),
+    'precipitation': (0.0, 500.0),
     'wind_speed_10m': (0.0, 200.0),
     'surface_pressure': (800.0, 1100.0),
     'cloud_cover': (0.0, 100.0)
@@ -48,7 +48,7 @@ VALID_RANGES = {
 COLUMN_NAMES = {
     'temperature_2m': 'temperature_c',
     'relative_humidity_2m': 'humudity_pct',
-    'percipitation': 'percipitation_mm',
+    'precipitation': 'precipitation_mm',
     'wind_speed_10m': 'wind_speed_kmh',
     'surface_pressure': 'pressure_hpa',
     'cloud_cover': 'cloud_cover_pct'
@@ -73,7 +73,7 @@ def add_derived_columns(df: DataFrame) -> DataFrame:
     return (
         df.withColumn('date', F.to_date('observed_at'))
         .withColumn('hour', F.hour('observed_at'))
-        .withColumn('is_rainy', F.col('percipitation_mm') > 0)
+        .withColumn('is_rainy', F.col('precipitation_mm') > 0)
         .withColumn('temp_category',
             F.when(F.col('temperature_c') < 10, 'cold')
             .when(F.col('temperature_c') < 25, 'mild')
