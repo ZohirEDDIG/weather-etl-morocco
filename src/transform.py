@@ -47,7 +47,7 @@ VALID_RANGES = {
 
 COLUMN_NAMES = {
     'temperature_2m': 'temperature_c',
-    'relative_humidity_2m': 'humudity_pct',
+    'relative_humidity_2m': 'humidity_pct',
     'precipitation': 'precipitation_mm',
     'wind_speed_10m': 'wind_speed_kmh',
     'surface_pressure': 'pressure_hpa',
@@ -58,7 +58,7 @@ def clean(df: DataFrame) -> DataFrame:
     '''Null out impossible values, drop unusable rows, remove duplicates.'''
     for column, (low, high) in VALID_RANGES.items():
         df = df.withColumn(column, F.when(F.col(column).between(low, high), F.col(column)))
-    return df.dropana(subset=['city', 'observed_at', 'temperature_2m']).dropDuplicates(['city', 'observed_at'])
+    return df.dropna(subset=['city', 'observed_at', 'temperature_2m']).dropDuplicates(['city', 'observed_at'])
 
 
 def rename_columns(df: DataFrame) -> DataFrame:
@@ -77,7 +77,7 @@ def add_derived_columns(df: DataFrame) -> DataFrame:
         .withColumn('temp_category',
             F.when(F.col('temperature_c') < 10, 'cold')
             .when(F.col('temperature_c') < 25, 'mild')
-            .when(F.col('temperature_c') < 10, 'warm')
+            .when(F.col('temperature_c') < 30, 'warm')
             .otherwise('hot'),
         )
     )
