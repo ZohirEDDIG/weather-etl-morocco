@@ -57,7 +57,7 @@ COLUMN_NAMES = {
 def clean(df: DataFrame) -> DataFrame:
     '''Null out impossible values, drop unusable rows, remove duplicates.'''
     for column, (low, high) in VALID_RANGES.items():
-        df = df.withColumns(column, F.when(F.col(column).between(low, high), F.column(column)))
+        df = df.withColumn(column, F.when(F.col(column).between(low, high), F.col(column)))
     return df.dropana(subset=['city', 'observed_at', 'temperature_2m']).dropDuplicates(['city', 'observed_at'])
 
 
