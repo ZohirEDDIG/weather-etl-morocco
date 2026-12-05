@@ -81,3 +81,54 @@ def add_derived_columns(df: DataFrame) -> DataFrame:
             .otherwise('hot'),
         )
     )
+
+def aggregate_daily(df: DataFrame) -> DataFrame:
+    '''One row per city per day with summary statistics.'''
+    return (
+        df.groupBy('city', 'date')
+        .agg(
+            F.round(F.avg('temperature_c'), 2).alias('avg_temp_c'),
+            F.round(F.min('temperature_c'), 2).alias('min_temp_c'),
+            F.round(F.max('temperature_c'), 2).alias('max_temp_c'),
+            F.round(F.sum('precipitation_mm'), 2).alias('total_precipitation_mm'),
+            F.round(F.avg('humidity_pct'), 2).alias('avg_humidity_pct'),
+            F.round(F.max('wind_speed_kmh'), 2).alias('max_wind_speed_kmh'),
+            F.round(F.avg('pressure_hpa'), 2).alias('avg_pressure_hpa'),
+            F.round(F.avg('cloud_cover_pct'), 2).alias('avg_cloud_cover_pct'),
+            F.sum(F.col('is_rainy').cast('int')).alias('rainy_hours'),
+            F.count('*').alias('hours_recorded'),
+        )
+        .orderBy('city', 'date')
+    )
+
+
+def write_parquet(df: DataFrame, path, partition_by: str | None = None) -> None:
+    '''Write a DataFrame as Parquet, replacing previous output.'''
+    writer = df.write.mode('overwrite')
+    if partition_by:
+        writer = writer.partitionBy(partition_by)
+    writer.parquet(str(path))
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
+    spark = create_spark()
+    spark.sparkContext.setLogLevel('WARN')
+
+    exploded = explode_hourly(read_raw(spark))
+    hourly = add_derived_columns(rename_columns(clean(exploded))).cache()
+    daily = aggregate_daily(hourly)
+
+    logger.info('Rows before cleaning: %d', exploded.count())
+    logger.info('Hourly rows after cleaning: %d', hourly.count())
+
+    write_parquet(hourly, PROCESSED_DIR / 'hourly', partition_by='city')
+    write_parquet(daily, PROCESSED_DIR / 'daily')
+    logger.info('Daily rows: %d', daily.count())
+    logger.info('Written to %s', PROCESSED_DIR)
+
+    spark.stop()
+
+
+if __name__ == '__main__':
+    main()
